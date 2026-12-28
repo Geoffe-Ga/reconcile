@@ -44,18 +44,24 @@ const STANDING: Readonly<Record<OwnStanding, string>> = {
 };
 
 /**
- * "You can start it again." after the close-out (#550): a link to a new
- * reconcile Proposal when `again` gives its route, plain text otherwise.
+ * " You can start it again." after the close-out (#550): a link to a new
+ * reconcile Proposal when `again` gives its route, and nothing otherwise
+ * (#555), so no one is told to start what they can't from here.
  */
 function StartAgain({ again }: { readonly again: string | null }) {
-  if (again === null) return coalitions.startAgain;
-  return <Link href={again}>{coalitions.startAgain}</Link>;
+  if (again === null) return null;
+  return (
+    <>
+      {' '}
+      <Link href={again}>{coalitions.startAgain}</Link>
+    </>
+  );
 }
 
 /**
  * One line under a coalition's name, each group's name in its own `<bdi>`: a
  * refused admission (#549) reads as why, then the route instead. `again` is
- * where the close-out's "You can start it again." leads, or null (#550).
+ * where the close-out's "You can start it again." leads, or null for none (#550, #555).
  */
 function Line({
   line,
@@ -86,7 +92,8 @@ function Line({
     case 'lapsed':
       return (
         <p>
-          {coalitions.lapsed} <StartAgain again={again} />
+          {coalitions.lapsed}
+          <StartAgain again={again} />
         </p>
       );
     case 'refused':

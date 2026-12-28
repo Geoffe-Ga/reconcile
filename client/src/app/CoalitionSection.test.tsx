@@ -218,19 +218,18 @@ describe('CoalitionSection', () => {
     lines: [{ kind: 'lapsed' }],
   };
 
-  it('says a coalition didn’t form when not every group voted in time, at its close-out, and that it can start again (#250, #550)', async () => {
+  it('says a coalition didn’t form when not every group voted in time, at its close-out, and nothing more to whoever can’t start one (#250, #550, #555)', async () => {
     render(<CoalitionSection {...props({ rows: [LAPSED], starts: false })} />);
 
     expect(section()).toHaveTextContent(messages.coalitions.declined);
     expect(messages.coalitions.lapsed).toBe(
       'Not every group voted in time, so the coalition won’t form.',
     );
-    expect(messages.coalitions.startAgain).toBe('You can start it again.');
     const line = within(section()).getByText(/^Not every group voted in time/);
     expect(line).toHaveTextContent(
-      /^Not every group voted in time, so the coalition won’t form\. You can start it again\.$/,
+      /^Not every group voted in time, so the coalition won’t form\.$/,
     );
-    // Whoever can't start one here reads it as plain text.
+    expect(section()).not.toHaveTextContent(messages.coalitions.startAgain);
     expect(within(section()).queryByRole('link')).toBeNull();
     expect(await axeViolations()).toEqual([]);
   });
@@ -238,13 +237,17 @@ describe('CoalitionSection', () => {
   it('leads “You can start it again.” to a new reconcile Proposal for whoever may start one (#550)', async () => {
     render(<CoalitionSection {...props({ rows: [LAPSED] })} />);
 
+    expect(messages.coalitions.startAgain).toBe('You can start it again.');
     const line = within(section()).getByText(/^Not every group voted in time/);
+    expect(line).toHaveTextContent(
+      /^Not every group voted in time, so the coalition won’t form\. You can start it again\.$/,
+    );
     const again = within(line).getByRole('link', { name: messages.coalitions.startAgain });
     expect(again).toHaveAttribute('href', '#/g/group-1/reconcile');
     expect(await axeViolations()).toEqual([]);
   });
 
-  it('keeps “You can start it again.” plain on a coalition above that didn’t form (#550)', () => {
+  it('shows no “You can start it again.” on a coalition above that didn’t form, since it can’t be started from here (#550, #555)', () => {
     const above: CoalitionRow['above'] = [
       {
         key: 'seat-c',
@@ -258,7 +261,8 @@ describe('CoalitionSection', () => {
     render(<CoalitionSection {...props({ rows: [{ ...ROW, above }] })} />);
 
     const list = within(section()).getByRole('list', { name: messages.coalitions.above });
-    expect(list).toHaveTextContent(messages.coalitions.startAgain);
+    expect(list).toHaveTextContent(messages.coalitions.lapsed);
+    expect(list).not.toHaveTextContent(messages.coalitions.startAgain);
     expect(within(list).queryByRole('link', { name: messages.coalitions.startAgain })).toBeNull();
   });
 
