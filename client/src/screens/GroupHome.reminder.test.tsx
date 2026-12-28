@@ -76,16 +76,14 @@ const card = () =>
   });
 
 describe('Needs your vote in a reconcile vote’s last 3 days (#550)', () => {
-  it('marks the row, under its countdown, in the reminder’s words without its date', async () => {
+  it('marks the row, under its countdown, with “Vote to be counted” (#555)', async () => {
     const { state } = reconciling(FROM);
     renderHome(state, 'ana', FROM);
 
-    expect(lastDays).toBe('If you don’t vote, you won’t be counted.');
+    expect(lastDays).toBe('Vote to be counted');
     const mark = within(card()).getByText(lastDays);
     expect(mark).toHaveClass('card-link-reminder');
-    expect(card()).toHaveTextContent(
-      /Closes in 3 days.+If you don’t vote, you won’t be counted\.$/,
-    );
+    expect(card()).toHaveTextContent(/Closes in 3 days.+Vote to be counted$/);
     expect(await axeViolations()).toEqual([]);
   });
 

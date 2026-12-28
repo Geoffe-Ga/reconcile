@@ -102,8 +102,8 @@ The refusal reads only the device's own coalition state: the refusing coalition'
 ### Decision
 
 1. **"Not enough votes yet" short of quorum.** On the group's own line of a forming coalition's row, while its reconcile vote is open and isn't a pass, the line reads " · Not enough votes yet" while no version is at quorum (a lapse if it ended now), from before anyone scores it, and " · Currently not passing" only once a version is at quorum and the count still isn't a pass. This replaces the 2026-11-14 amendment's "someone has scored it" condition in point 7.
-2. **The reminder on group home.** In the reminder's window (point 6 above: the last 3 days of a reconcile or coalition vote, for an eligible member who hasn't scored it), the vote's card under Needs your vote adds "If you don't vote, you won't be counted.", the reminder's words without the date its countdown already gives. Not while the member's ballot on it waits in the outbox.
-3. **Starting again.** The close-out line adds "You can start it again.", a link to a new reconcile Proposal for whoever may start one in the group, and plain text otherwise and under a coalition above.
+2. **The reminder on group home.** In the reminder's window (point 6 above: the last 3 days of a reconcile or coalition vote, for an eligible member who hasn't scored it), the vote's card under Needs your vote adds "Vote to be counted" (the founder's words of 2026-12-28, #555, in place of the reminder's words without their date). Not while the member's ballot on it waits in the outbox.
+3. **Starting again.** The close-out line adds "You can start it again.", a link to a new reconcile Proposal for whoever may start one in the group. Anyone else, and a coalition above, sees nothing more (the founder, 2026-12-28, #555): no one is told to start what they can't.
 
 ### Privacy
 

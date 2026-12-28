@@ -195,8 +195,8 @@ function MotionTag({ proposal, names }: { proposal: Proposal; names: CoalitionNa
 /**
  * Open Proposals as cards, each led by the Document it changes or creates
  * (#92), or by its coalition for a coalition vote (#120), with its title and
- * countdown, opening its ballot; one in `lastDays` adds "If you don't vote,
- * you won't be counted." under the countdown (#550).
+ * countdown, opening its ballot; one in `lastDays` adds "Vote to be counted"
+ * under the countdown (#550, #555).
  */
 function ProposalCards(props: ProposalCardsProps) {
   const { state, groupId, proposals, now, line, names, lastDays } = props;

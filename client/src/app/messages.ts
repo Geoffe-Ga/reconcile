@@ -2661,10 +2661,9 @@ export const messages = {
     reminderAfter: ', you won’t be counted.',
     /**
      * Under the countdown on such a vote's row in group home's Needs your
-     * vote, in the same window (#550): the reminder's words, without the
-     * date the countdown above it gives.
+     * vote, in the same window (#550), in the founder's short words (#555).
      */
-    lastDays: 'If you don’t vote, you won’t be counted.',
+    lastDays: 'Vote to be counted',
     youTakePart: 'You take part as',
     takePart: 'Take part',
     takePartHint: 'Join the coalition under your group’s seat.',
