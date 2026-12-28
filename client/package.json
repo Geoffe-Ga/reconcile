@@ -66,11 +66,11 @@
     "prettier": "3.9.10",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.1",
-    "vite": "8.3.6",
+    "vite": "8.3.8",
     "vitest": "5.1.0"
   },
   "overrides": {
-    "minimatch@>=7.0.0 <11.0.1": "^11.0.5",
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.28",
     "qs": "^6.17.1"
   }
 }
