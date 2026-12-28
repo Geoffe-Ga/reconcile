@@ -191,7 +191,9 @@ test('three members propose, vote and see the Update', async ({ openProfile }) =
       .getByRole('navigation', { name: 'Main' })
       .getByRole('link', { name: 'Me' })
       .click();
-    await expect(heading(cal.page, 'Personal')).toBeVisible();
+    // The new screen moves focus to its heading once it's up (PageHeader); press only after
+    // that, or the screen takes the cursor back from the bar.
+    await expect(heading(cal.page, 'Personal')).toBeFocused();
     await cal.page.keyboard.press('Control+l');
     const bar = cal.page.getByRole('searchbox', { name: 'Search or paste a link' });
     await expect(bar).toBeFocused();
