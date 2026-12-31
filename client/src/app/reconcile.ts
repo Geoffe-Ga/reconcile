@@ -193,25 +193,35 @@ async function lowerOf(services: Services, groupId: string): Promise<Lower> {
 }
 
 /**
- * The coalition's entry on this device, kept now with `plan` when it has none.
- * The sync loop keeps an entry of its own for a secret it finds in a group's
- * outbox (`ensureEntries`), and may do so between the look here and the add:
- * then that entry takes the plan, as one already held does.
+ * Adds an entry for the coalition with `plan`, or null when the device holds
+ * one by then. The sync loop keeps an entry of its own for a secret it finds
+ * in a group's outbox (`ensureEntries`), so it may do so before this adds one.
  */
+async function addedEntry(
+  store: Services['store'],
+  secret: Uint8Array,
+  plan: Parameters<typeof newEntry>[1],
+): Promise<Group | null> {
+  const id = deriveCoalitionEntryId(secret);
+  if ((await store.getGroup(id)) !== undefined) return null;
+  try {
+    return await store.addGroup(newEntry(secret, plan));
+  } catch (error) {
+    if ((await store.getGroup(id)) === undefined) throw error;
+    return null;
+  }
+}
+
+/** The coalition's entry on this device, kept now with `plan` when it has none. */
 async function entryFor(
   services: Services,
   secret: Uint8Array,
   plan: Parameters<typeof newEntry>[1],
 ): Promise<Group> {
   const { store } = services;
+  const added = await addedEntry(store, secret, plan);
+  if (added !== null) return added;
   const id = deriveCoalitionEntryId(secret);
-  if ((await store.getGroup(id)) === undefined) {
-    try {
-      return await store.addGroup(newEntry(secret, plan));
-    } catch (error) {
-      if ((await store.getGroup(id)) === undefined) throw error;
-    }
-  }
   await store.planCoalition(id, {
     ...(plan?.name === undefined ? {} : { name: plan.name }),
     ...(plan?.joinAs === undefined ? {} : { joinAs: plan.joinAs }),
