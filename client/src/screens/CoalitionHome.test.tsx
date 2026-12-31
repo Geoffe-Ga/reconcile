@@ -59,6 +59,7 @@ const VIEW: CoalitionHomeView = {
   follower: false,
   share: false,
   room: true,
+  cardFrom: null,
 };
 
 /**
@@ -89,6 +90,7 @@ function props(overrides: Partial<CoalitionHomeProps> = {}): CoalitionHomeProps 
     back: { groupId: 'riverside', name: 'Riverside Tenants' },
     onTakePart: vi.fn(() => Promise.resolve()),
     makeFollowLink: vi.fn(() => Promise.resolve('https://reconcile.test/#follow/abc')),
+    makeCardLink: vi.fn(() => Promise.resolve('https://reconcile.test/#reconcile/abc')),
     copyText: vi.fn(() => Promise.resolve()),
     sharing: { share: undefined },
     onUnfollow: vi.fn(() => Promise.resolve()),
@@ -97,6 +99,46 @@ function props(overrides: Partial<CoalitionHomeProps> = {}): CoalitionHomeProps 
 }
 
 const region = (name: string) => screen.getByRole('region', { name });
+
+describe('CoalitionHome’s card for another group (#558)', () => {
+  it('lets a participant make a card for another group under Groups, its link beside the warning', async () => {
+    const user = userEvent.setup();
+    const makeCardLink = vi
+      .fn<CoalitionHomeProps['makeCardLink']>()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue('https://reconcile.test/#reconcile/abc');
+    const copyText = vi.fn(() => Promise.resolve());
+    render(
+      <CoalitionHome
+        {...props({ view: { ...VIEW, cardFrom: 'riverside' }, makeCardLink, copyText })}
+      />,
+    );
+
+    const groups = region(messages.coalitions.groups);
+    const make = within(groups).getByRole('button', { name: messages.card.another });
+    expect(make).toHaveAccessibleDescription(messages.card.anotherLede);
+    await user.click(make);
+    expect(await within(groups).findByText(messages.card.failedAnother)).toBeVisible();
+    await user.click(make);
+    const link = await within(groups).findByRole('textbox', { name: messages.card.linkLabel });
+    expect(link).toHaveValue('https://reconcile.test/#reconcile/abc');
+    expect(link).toHaveAccessibleDescription(messages.card.warning);
+    expect(makeCardLink).toHaveBeenCalledTimes(2);
+    await user.click(within(groups).getByRole('button', { name: messages.card.copy }));
+    expect(copyText).toHaveBeenCalledWith('https://reconcile.test/#reconcile/abc');
+    expect(await axeViolations()).toEqual([]);
+  });
+
+  it('offers no card to someone who makes none, nor to a follower', () => {
+    const { unmount } = render(<CoalitionHome {...props()} />);
+    expect(screen.queryByRole('button', { name: messages.card.another })).toBeNull();
+    unmount();
+
+    const follower = { ...VIEW, follower: true, cardFrom: 'riverside' };
+    render(<CoalitionHome {...props({ view: follower })} />);
+    expect(screen.queryByRole('button', { name: messages.card.another })).toBeNull();
+  });
+});
 
 describe('CoalitionHome, with a coalition among its members (#122)', () => {
   it('marks a member coalition, and says Your coalition for one this device takes part through', async () => {

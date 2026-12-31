@@ -392,7 +392,7 @@ function membership(
  * they're in it, and no removal of them has passed (#115). Only then does
  * their device make cards for its coalitions.
  */
-function actsForGroup(state: GroupState, author: string): boolean {
+export function actsForGroup(state: GroupState, author: string): boolean {
   return state.dissolved === null && can(state, author, 'read') && !isOusted(state, author);
 }
 

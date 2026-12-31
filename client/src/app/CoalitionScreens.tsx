@@ -55,7 +55,14 @@ import {
 import { coalitionHistory, type HistorySource } from './historySource';
 import { messages } from './messages';
 import { propose, type ProposalValues } from './proposals';
-import { type CardValues, holdsCoalitionKey, makeCard, postCard, takePart } from './reconcile';
+import {
+  admitCard,
+  type CardValues,
+  holdsCoalitionKey,
+  makeCard,
+  postCard,
+  takePart,
+} from './reconcile';
 import { roomView, sendMessage } from './room';
 import { type CoalitionRoute, navigate, replaceRoute } from './router';
 import type { AppServices } from './services';
@@ -171,6 +178,13 @@ function HomeScreen({ services, coalitionId }: Omit<GateProps, 'children'>) {
             back={backFor(ready.held, ready.groups)}
             onTakePart={(name) => ready.onTakePart(takePartGroup(ready), name)}
             makeFollowLink={() => shareFollowLink(services, entryId, services.origin)}
+            makeCardLink={async () =>
+              postCard(
+                services,
+                await admitCard(services, entryId, view.cardFrom ?? ''),
+                services.origin,
+              )
+            }
             copyText={services.copyText}
             sharing={services}
             onUnfollow={() => unfollowAndLeave(services, entryId)}
