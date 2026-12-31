@@ -1,0 +1,42 @@
+name: Temporary WebKit repro (never merged)
+on:
+  push:
+    branches: [claude/repro-webkit-card]
+permissions:
+  contents: read
+jobs:
+  repro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {spec: room, shard: 1}
+          - {spec: room, shard: 2}
+          - {spec: room, shard: 3}
+          - {spec: room, shard: 4}
+          - {spec: loop, shard: 1}
+          - {spec: loop, shard: 2}
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-resolute
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements.txt -e .
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: client/.nvmrc
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - working-directory: client
+        run: npm ci
+      - working-directory: client
+        run: ./scripts/e2e.sh --project=webkit e2e/${{ matrix.spec }}.spec.ts --repeat-each=40 --max-failures=4
+      - if: failure()
+        working-directory: client
+        run: find test-results -name error-context.md -print -exec cat {} \;
