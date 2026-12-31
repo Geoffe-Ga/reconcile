@@ -12,14 +12,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {spec: room, shard: 1, repeat: 40}
-          - {spec: room, shard: 2, repeat: 40}
-          - {spec: room, shard: 3, repeat: 40}
-          - {spec: room, shard: 4, repeat: 40}
-          - {spec: room, shard: 5, repeat: 40}
-          - {spec: press, shard: 1, repeat: 4}
-          - {spec: press, shard: 2, repeat: 4}
-          - {spec: press, shard: 3, repeat: 4}
+          - {spec: room, shard: 1, repeat: 60, workers: 5}
+          - {spec: room, shard: 2, repeat: 60, workers: 5}
+          - {spec: room, shard: 3, repeat: 60, workers: 5}
+          - {spec: room, shard: 4, repeat: 60, workers: 5}
+          - {spec: room, shard: 5, repeat: 60, workers: 5}
+          - {spec: room, shard: 6, repeat: 60, workers: 7}
+          - {spec: room, shard: 7, repeat: 60, workers: 7}
+          - {spec: room, shard: 8, repeat: 60, workers: 7}
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-resolute
     steps:
@@ -38,6 +38,8 @@ jobs:
       - working-directory: client
         run: npm ci
       - working-directory: client
+        env:
+          E2E_WORKERS: ${{ matrix.workers }}
         run: ./scripts/e2e.sh --project=webkit e2e/${{ matrix.spec }}.spec.ts --repeat-each=${{ matrix.repeat }}
       - if: failure()
         working-directory: client

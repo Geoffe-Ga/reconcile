@@ -187,6 +187,9 @@ test('two groups’ people talk in their coalition’s room, and the relay keeps
       await expect(link).toHaveValue(/#reconcile\/[A-Za-z0-9_-]{43}$/);
     } catch (error) {
       const lines = await page.evaluate(() => (window as unknown as { probed: string[] }).probed);
+      const late = await link.waitFor({ timeout: 40_000 }).then(() => 'LATE: it came after all', () => 'LATE: never came');
+      const after = await page.evaluate(() => (window as unknown as { probed: string[] }).probed.slice(-15));
+      console.log(`${late}\n${after.join('\n')}`);
       console.log(`PROBE room\n${lines.join('\n')}\nPROBE END`);
       throw error;
     }
