@@ -2,7 +2,7 @@
  * The card's actions at their edges (#114): what's refused before anything
  * is kept, and what a device that can't reach the relay is told.
  */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { newCardSeed } from '../crypto/card';
 import { MAX_PLAINTEXT_BYTES } from '../crypto/seal';
@@ -10,7 +10,7 @@ import { fold } from '../engine/fold';
 import { closeAll, found, open, SLOW, twoGroups } from '../test/coalitionDevices';
 import { createFakeRelay } from '../test/fakeRelay';
 import { freshIndexedDBPerTest } from '../test/idb';
-import { newEntry } from '../store/coalitions';
+import { ensureEntries, newEntry } from '../store/coalitions';
 import { parseCardLink } from '../coalition/card';
 import { NestedLogs, threeLevels } from '../test/coalitions';
 import { authorOf } from '../test/keys';
@@ -61,6 +61,35 @@ describe('makeCard', () => {
     const seed = parseCardLink(await postCard(ana.services, made.card, ana.services.origin));
     const lookup = await lookupCard(ben.services, seed ?? new Uint8Array());
     expect(lookup.kind === 'found' && lookup.found.card.seat.name).toBe(`${'R'.repeat(120)}…`);
+  });
+
+  it('makes the card when a sync pass keeps the coalition’s entry first', async () => {
+    const ana = await open(createFakeRelay(), 'ana');
+    const riverside = await found(ana, 'Riverside Tenants', 'Ana');
+    const { store } = ana.services;
+    // The pass reads the queued Proposal's secret after makeCard finds no entry, before it adds one.
+    const add = vi.spyOn(store, 'addGroup').mockImplementationOnce(async (entry) => {
+      add.mockRestore();
+      await ensureEntries(store);
+      return store.addGroup(entry);
+    });
+
+    const made = await makeCard(ana.services, riverside, VALUES);
+
+    expect(made.outcome).toBe('queued');
+    const entries = await store.listCoalitions();
+    expect(entries.map(({ me, joinAs }) => ({ name: me.name, joinAs }))).toEqual([
+      { name: 'Ana', joinAs: riverside },
+    ]);
+    expect((await store.getGroup(riverside))?.outbox).toHaveLength(1);
+  });
+
+  it('says so when the device can’t keep the coalition’s entry', async () => {
+    const ana = await open(createFakeRelay(), 'ana');
+    const riverside = await found(ana, 'Riverside Tenants', 'Ana');
+    vi.spyOn(ana.services.store, 'addGroup').mockRejectedValueOnce(new Error('Disk full.'));
+
+    await expect(makeCard(ana.services, riverside, VALUES)).rejects.toThrow('Disk full.');
   });
 });
 
