@@ -177,7 +177,8 @@ type CardStatus =
   | { readonly kind: 'failed' }
   | { readonly kind: 'made'; readonly link: string };
 
-interface AnotherProps {
+/** Props for {@link AnotherGroup}. */
+export interface AnotherProps {
   readonly makeCardLink: () => Promise<string>;
   readonly copyText: CoalitionSectionProps['copyText'];
   readonly sharing: SharePort;
@@ -186,9 +187,9 @@ interface AnotherProps {
 /**
  * Make a card for another group: once the relay holds it, its link with Copy
  * and Share (#424) and the warning about who can read it, as Reconcile with
- * another group shows one.
+ * another group shows one. A coalition's home shows it too (#558).
  */
-function AnotherGroup({ makeCardLink, copyText, sharing }: AnotherProps) {
+export function AnotherGroup({ makeCardLink, copyText, sharing }: AnotherProps) {
   const [status, setStatus] = useState<CardStatus>({ kind: 'idle' });
   const lede = useId();
   if (status.kind === 'made') {

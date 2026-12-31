@@ -18,6 +18,7 @@ import { type ParsedEvent, parseRecord } from '../engine/event';
 import type { Atom, GroupState, Proposal } from '../engine/fold';
 import type { HeldCoalition } from '../store/coalitions';
 import { roomEntryFor } from '../store/rooms';
+import { actsForGroup } from './coalitionLines';
 
 /**
  * A group on this device, as the coalition's screens read it; or a coalition
@@ -118,6 +119,13 @@ export interface CoalitionHomeView {
    * Never on a device in none of its member groups, as a follower's (#124).
    */
   readonly room: boolean;
+  /**
+   * The group on this device a card for another group comes from (#558): the
+   * one holding the seat this person is bound to, in the formed coalition,
+   * while it goes on for them, as Group home's `makesCards` reads it. Null
+   * for anyone else, a follower included.
+   */
+  readonly cardFrom: string | null;
 }
 
 /** The coalition on this device whose genesis id is `coalitionId`, or undefined. */
@@ -269,6 +277,23 @@ function maySharePerson(held: HeldCoalition): boolean {
 }
 
 /**
+ * The group a card for another group comes from (#558): the one on this
+ * device holding the seat this person is bound to and named under, in a
+ * formed coalition, while it goes on for them. A coalition holding the seat
+ * makes none, as no coalition's row on Group home does.
+ */
+function cardFromFor(held: HeldCoalition, groups: readonly DeviceGroup[]): string | null {
+  const { entry, state } = held;
+  const info = state.coalition;
+  const author = entry.me.author;
+  if (entry.following === true || info?.status !== 'formed') return null;
+  const seat = info.bindings.find((b) => b.author === author)?.seat;
+  if (seat === undefined || !state.members.some((m) => m.author === author)) return null;
+  const holder = groups.find((group) => group.kind !== 'coalition' && holds(group, seat));
+  return holder !== undefined && actsForGroup(holder.state, holder.me) ? holder.groupId : null;
+}
+
+/**
  * The coalition home for `held` (#120): its name, its member groups,
  * marking those a group on this device holds, its Documents, its open and
  * decided motions, what this device proposed that waits, where this person
@@ -304,6 +329,7 @@ export function coalitionHome(
     follower,
     share: maySharePerson(held),
     room: roomEntryFor(state, groups.map(holderOf)) !== null,
+    cardFrom: cardFromFor(held, groups),
   };
 }
 

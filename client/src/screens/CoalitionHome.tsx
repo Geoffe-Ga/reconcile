@@ -23,7 +23,7 @@ import { Link } from 'react-aria-components';
 
 import type { CoalitionHomeView, MotionItem } from '../app/coalitionHome';
 import { ProgressLine } from '../app/CoalitionProgress';
-import { TakePart } from '../app/CoalitionSection';
+import { AnotherGroup, TakePart } from '../app/CoalitionSection';
 import { ConfirmDialog } from '../app/ConfirmDialog';
 import { Countdown } from '../app/Countdown';
 import { DispatchCard } from '../app/DispatchCard';
@@ -50,6 +50,8 @@ export interface CoalitionHomeProps {
   readonly onTakePart: (name: string) => Promise<void>;
   /** Posts a fresh follow link's envelope and resolves to its link (#124); rejects without the relay. */
   readonly makeFollowLink: () => Promise<string>;
+  /** Posts a card for another group from `view.cardFrom`'s seat and resolves to its link (#558); rejects without the relay. */
+  readonly makeCardLink: () => Promise<string>;
   /** Puts a link on the clipboard once it resolves; rejects when the browser blocks it. */
   readonly copyText: (text: string | Promise<string>) => Promise<void>;
   /** Where the follow link's Share sends it (#424): the device's share sheet, or the clipboard. */
@@ -306,7 +308,8 @@ function FollowerHome(props: CoalitionHomeProps) {
  * The coalition home (#120): Take part first for whoever may, then its open
  * Proposals, its Dispatches (#124), those risen from below among them (#126),
  * its Documents, its Decided list, its
- * member groups and, for a participant, Copy a follow link (#124). Someone
+ * member groups with, for a participant, Make a card for another group
+ * (#558), and, for a participant, Copy a follow link (#124). Someone
  * who only follows it reads {@link FollowerHome} instead.
  */
 export function CoalitionHome(props: CoalitionHomeProps) {
@@ -352,6 +355,13 @@ export function CoalitionHome(props: CoalitionHomeProps) {
         </Section>
         <Section title={coalitions.groups}>
           <MemberGroups view={view} />
+          {view.cardFrom === null ? null : (
+            <AnotherGroup
+              makeCardLink={props.makeCardLink}
+              copyText={props.copyText}
+              sharing={props.sharing}
+            />
+          )}
         </Section>
         {view.share ? (
           <Section title={coalitions.followers}>

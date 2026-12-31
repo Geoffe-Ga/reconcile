@@ -9,7 +9,7 @@ import { fromBase64url } from '../crypto/base64url';
 import { deriveCoalitionEntryId } from '../crypto/card';
 import { HORIZON_STEP_MINUTES } from '../engine/coalition';
 import { signEvent } from '../engine/event';
-import { fold } from '../engine/fold';
+import { fold, type GroupState } from '../engine/fold';
 import { DAY_MINUTES } from '../engine/rules';
 import { foldCoalitions, type HeldCoalition } from '../store/coalitions';
 import type { Group } from '../store/db';
@@ -247,6 +247,35 @@ describe('a coalition home for followers and sharers (#124)', () => {
 
     expect(bound.state.coalition?.bindings.some((b) => b.author === authorOf('kim'))).toBe(true);
     expect(coalitionHome(bound, [deviceGroup(logs, 'A', at, 'ana')])?.share).toBe(false);
+  });
+
+  it('makes cards for another group from the group whose seat a participant holds, and for no one else (#558)', () => {
+    const logs = new Logs();
+    const at = formed(logs);
+    const riverside = deviceGroup(logs, 'A', at, 'ana');
+
+    expect(coalitionHome(heldBy(logs, at, 'kim'), [riverside])?.cardFrom).toBe(riverside.groupId);
+    // As on Group home, someone who reads in the group may make one, proposing or not.
+    const ben = deviceGroup(logs, 'A', at, 'ben');
+    expect(coalitionHome(heldBy(logs, at, 'kim'), [ben])?.cardFrom).toBe(ben.groupId);
+    expect(coalitionHome(heldBy(logs, at, 'ana'), [riverside])?.cardFrom).toBeNull();
+    expect(coalitionHome(heldBy(logs, at, 'kim'), [])?.cardFrom).toBeNull();
+    const following = heldBy(logs, at, 'kim', { following: true });
+    expect(coalitionHome(following, [riverside])?.cardFrom).toBeNull();
+  });
+
+  it('makes no card from a group that has dissolved, or from a coalition holding the seat (#558)', () => {
+    const logs = new Logs();
+    const at = formed(logs);
+    const riverside = deviceGroup(logs, 'A', at, 'ana');
+    const dissolved = {
+      ...riverside,
+      state: { ...riverside.state, dissolved: { at } as unknown as GroupState['dissolved'] },
+    };
+    const coalition = { ...riverside, kind: 'coalition' as const };
+
+    expect(coalitionHome(heldBy(logs, at, 'kim'), [dissolved])?.cardFrom).toBeNull();
+    expect(coalitionHome(heldBy(logs, at, 'kim'), [coalition])?.cardFrom).toBeNull();
   });
 
   it('reads as a follower only for an entry followed with no group of its own here', () => {
