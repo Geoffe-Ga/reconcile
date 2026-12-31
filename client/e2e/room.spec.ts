@@ -34,6 +34,35 @@ import { type Canary, describeFinding, keyCanaries, scan, textCanary } from './s
 import { derive, groupMailboxes, storedGroups } from './support/stored';
 import { expectSent } from './support/steps';
 
+
+/** Temporary: records what a press does, for the repro only. */
+function probe(): void {
+  const w = window as unknown as { probed: string[] };
+  w.probed = [];
+  const note = (line: string) => {
+    w.probed.push(`${performance.now().toFixed(1)} main=${String(document.querySelector('main')?.getBoundingClientRect().top)} ${line}`);
+    if (w.probed.length > 120) w.probed.shift();
+  };
+  const say = (event: Event) => {
+    const { target } = event;
+    const el = target instanceof Element ? target : null;
+    const at = event instanceof MouseEvent ? ` @${String(event.clientX)},${String(event.clientY)}` : '';
+    const box = el?.getBoundingClientRect();
+    note(
+      `${event.type}${at} -> ${el?.tagName ?? String(target)}.${el?.className ?? ''} "${(el?.textContent ?? '').slice(0, 20)}" top=${String(box?.top)} h=${String(box?.height)} prevented=${String(event.defaultPrevented)}`,
+    );
+  };
+  const kinds = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'pointercancel', 'click', 'submit', 'invalid', 'focusin', 'focusout', 'scroll', 'resize'];
+  for (const kind of kinds) window.addEventListener(kind, say, true);
+  window.addEventListener('unhandledrejection', (event) => {
+    const reason: unknown = event.reason;
+    note(`UNHANDLED ${reason instanceof Error ? `${reason.name}: ${reason.message} ${reason.stack ?? ''}` : String(reason)}`);
+  });
+  window.addEventListener('error', (event) => {
+    note(`ERROR ${event.message}`);
+  });
+}
+
 /** A random tag, so no two runs plant the same canaries. */
 function tag(): string {
   return randomBytes(8).toString('hex');
@@ -124,6 +153,7 @@ test('two groups’ people talk in their coalition’s room, and the relay keeps
   const control = `CONTROL-${tag()}`;
   const ana = await openProfile('Ana');
   const ben = await openProfile('Ben');
+  await ana.page.addInitScript(probe);
   let cardLink = '';
 
   await test.step('the control: one readable 1,024-byte blob, PUT straight to a throwaway mailbox', async () => {
@@ -153,7 +183,13 @@ test('two groups’ people talk in their coalition’s room, and the relay keeps
     await page.getByRole('textbox', { name: 'Your name in the coalition' }).fill(words.anaName);
     await page.getByRole('button', { name: 'Make the card' }).click();
     const link = page.getByRole('textbox', { name: 'Card link' });
-    await expect(link).toHaveValue(/#reconcile\/[A-Za-z0-9_-]{43}$/);
+    try {
+      await expect(link).toHaveValue(/#reconcile\/[A-Za-z0-9_-]{43}$/);
+    } catch (error) {
+      const lines = await page.evaluate(() => (window as unknown as { probed: string[] }).probed);
+      console.log(`PROBE room\n${lines.join('\n')}\nPROBE END`);
+      throw error;
+    }
     cardLink = await link.inputValue();
 
     await visit(ben.page, cardLink);
